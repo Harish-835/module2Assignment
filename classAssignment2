@@ -1,0 +1,234 @@
+// Assignment 2 - .NET Framework using C#
+// --------------------------------------
+
+using System;
+using System.IO;
+using System.ServiceProcess;
+using System.Timers;
+using System.Data;
+using System.Data.SqlClient;
+
+// --------------------------------------
+// 1. Difference between Windows Service and Web Service
+// --------------------------------------
+/*
+Windows Service:
+- Runs in background without user interface.
+- Starts automatically when Windows starts.
+- Used for background tasks like logging, monitoring, etc.
+
+Web Service:
+- Runs on web server (IIS).
+- Provides communication between applications over HTTP.
+- Used for sharing data between different systems.
+*/
+
+// --------------------------------------
+// 2. Windows Service: OnStart and OnStop
+// --------------------------------------
+/*
+Windows Service:
+- OnStart(): called when service starts.
+- OnStop(): called when service stops.
+*/
+
+// --------------------------------------
+// 3. Simple Windows Service (logs time to file)
+// --------------------------------------
+
+public class MyService : ServiceBase
+{
+    Timer timer = new Timer();
+    string path = "D:\\log.txt";
+
+    protected override void OnStart(string[] args)
+    {
+        timer.Interval = 5000; // every 5 seconds
+        timer.Elapsed += Timer_Elapsed;
+        timer.Start();
+    }
+
+    private void Timer_Elapsed(object sender, ElapsedEventArgs e)
+    {
+        File.AppendAllText(path, DateTime.Now.ToString() + Environment.NewLine);
+    }
+
+    protected override void OnStop()
+    {
+        timer.Stop();
+        File.AppendAllText(path, "Service stopped at: " + DateTime.Now + Environment.NewLine);
+    }
+}
+
+/*
+Steps to install:
+1. Build project.
+2. Open cmd (Admin):
+   sc create MyService binPath= "C:\\path\\to\\exe"
+3. Start: sc start MyService
+   Stop: sc stop MyService
+*/
+
+// --------------------------------------
+// 4. Simple SOAP Web Service consumer
+// --------------------------------------
+/*
+Example: Currency Conversion SOAP call (simple logic)
+*/
+
+public class SoapExample
+{
+    public static void ConvertCurrency()
+    {
+        Console.WriteLine("Example SOAP service called here (in real case, call actual SOAP API).");
+    }
+}
+
+// --------------------------------------
+// 5. Attributes in C#
+// --------------------------------------
+/*
+Attributes = extra information for compiler or runtime.
+Example: [Obsolete], [Serializable], etc.
+*/
+
+// --------------------------------------
+// 6. Obsolete Attribute
+// --------------------------------------
+[Obsolete("Use NewMethod instead")]
+public void OldMethod()
+{
+    Console.WriteLine("Old Method");
+}
+
+// --------------------------------------
+// 7. Custom Attribute Example
+// --------------------------------------
+[AttributeUsage(AttributeTargets.Class)]
+public class AuthorAttribute : Attribute
+{
+    public string Name { get; set; }
+    public string Version { get; set; }
+    public AuthorAttribute(string name)
+    {
+        Name = name;
+    }
+}
+
+[Author("Akshay", Version = "1.0")]
+public class DemoClass
+{
+    public void Show() => Console.WriteLine("Author Attribute Demo");
+}
+
+// --------------------------------------
+// 8. Assembly
+// --------------------------------------
+/*
+Assembly = compiled output (DLL/EXE) containing code + metadata.
+Private Assembly: Used by single app.
+Shared Assembly: Installed in GAC for many apps.
+*/
+
+// --------------------------------------
+// 9. Structure of Assembly
+// --------------------------------------
+/*
+Assembly has:
+- Manifest (name, version)
+- Metadata (types info)
+- IL code
+- Resources
+*/
+
+// --------------------------------------
+// 10. Shared Assembly Steps
+// --------------------------------------
+/*
+1. Create strong name: sn -k key.snk
+2. Add to project: [assembly: AssemblyKeyFile("key.snk")]
+3. Build DLL.
+4. Add to GAC: gacutil -i MyLib.dll
+*/
+
+// --------------------------------------
+// 11. Class Library Example
+// --------------------------------------
+
+public class MyLibrary
+{
+    public static void SayHello() => Console.WriteLine("Hello from MyLibrary DLL");
+}
+
+// --------------------------------------
+// 12. Fetch Employee Records using ADO.NET
+// --------------------------------------
+
+public class AdoExample
+{
+    public void GetEmployees()
+    {
+        string conStr = "Data Source=.;Initial Catalog=MyDB;Integrated Security=True;";
+        SqlConnection con = new SqlConnection(conStr);
+        SqlDataAdapter da = new SqlDataAdapter("SELECT * FROM Employees", con);
+        DataTable dt = new DataTable();
+        da.Fill(dt);
+        Console.WriteLine("Data Fetched: " + dt.Rows.Count + " rows");
+    }
+}
+
+// --------------------------------------
+// 13. Offline Use (DataSet + DataTable)
+// --------------------------------------
+/*
+DataSet stores data in memory.
+You can edit it offline and update database later using DataAdapter.Update().
+*/
+
+// --------------------------------------
+// 14. Parameterized Queries
+// --------------------------------------
+
+public void GetByDept(string dept)
+{
+    string conStr = "Data Source=.;Initial Catalog=MyDB;Integrated Security=True;";
+    using (SqlConnection con = new SqlConnection(conStr))
+    {
+        SqlCommand cmd = new SqlCommand("SELECT * FROM Employees WHERE Dept=@d", con);
+        cmd.Parameters.AddWithValue("@d", dept);
+        con.Open();
+        SqlDataReader dr = cmd.ExecuteReader();
+        while (dr.Read())
+        {
+            Console.WriteLine(dr["Name"]);
+        }
+    }
+}
+
+// --------------------------------------
+// 15. DataSet vs DataReader
+// --------------------------------------
+/*
+DataSet:
+- Disconnected.
+- Good for editing, showing in DataGridView.
+
+DataReader:
+- Connected, forward-only.
+- Fast for reading large data.
+*/
+
+// --------------------------------------
+// Main for testing console parts
+// --------------------------------------
+
+public class Program
+{
+    public static void Main()
+    {
+        Console.WriteLine("Assignment 2 - Simple Example Output");
+        new MyLibrary().SayHello();
+        new AdoExample().GetEmployees();
+        SoapExample.ConvertCurrency();
+    }
+}
